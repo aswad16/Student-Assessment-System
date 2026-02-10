@@ -1,57 +1,20 @@
+// backend/routes/attemptRoutes.js
 const express = require("express");
 const router = express.Router();
-const Attempt = require("../models/Attempt");
-const Test = require("../models/Test");
 const { protect } = require("../middleware/authMiddleware");
+const { requireRole } = require("../middleware/roleMiddleware");
+const attemptController = require("../controllers/attemptController");
 
-// ---------- Submit Test Attempt ----------
-router.post("/submit/:testId", protect, async (req, res) => {
-  try {
-    const { testId } = req.params;
-    const { answers } = req.body;
+// Submit attempt (student)
+router.post("/submit/:testId", protect, attemptController.submitAttempt);
 
-    if (!answers || !Array.isArray(answers)) {
-      return res.status(400).json({ message: "Answers required" });
-    }
+// Teacher evaluates
+router.post("/evaluate", protect, requireRole(["teacher","admin"]), attemptController.evaluateAttempt);
 
-    const test = await Test.findById(testId);
-    if (!test) return res.status(404).json({ message: "Test not found" });
+// get student's history
+router.get("/history", protect, attemptController.getHistory);
 
-    // Check if user already attempted
-    const existing = await Attempt.findOne({ student: req.user._id, test: testId });
-    if (existing) return res.status(400).json({ message: "Test already attempted" });
-
-    // Calculate score
-    let score = 0;
-    test.questions.forEach((q, index) => {
-      if (answers[index] === q.correctOption) score += 1;
-    });
-
-    const attempt = await Attempt.create({
-      student: req.user._id,
-      test: testId,
-      answers,
-      score,
-    });
-
-    res.json({ success: true, score, attempt });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-// ---------- Get Attempt History ----------
-router.get("/history", protect, async (req, res) => {
-  try {
-    const attempts = await Attempt.find({ student: req.user._id })
-      .populate("test", "title subject totalMarks")
-      .sort({ createdAt: -1 });
-    res.json({ success: true, attempts });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
+// get attempt by id (teacher or student)
+router.get("/:id", protect, attemptController.getAttemptById);
 
 module.exports = router;

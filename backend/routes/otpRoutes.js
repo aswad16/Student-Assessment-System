@@ -1,9 +1,8 @@
-// backend/routes/otpRoutes.js
 const express = require("express");
 const router = express.Router();
-const otpCtrl = require("../controllers/otpController");
+const { sendOTP, verifyOTP } = require("../controllers/otpController");
 
-router.post("/send", otpCtrl.sendOTP);
-router.post("/verify", otpCtrl.verifyOTP);
+router.post("/send", sendOTP);
+router.post("/verify", verifyOTP);
 
 module.exports = router;

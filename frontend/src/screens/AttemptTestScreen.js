@@ -1,53 +1,79 @@
-// src/screens/AttemptTestScreen.js
-import React, { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from "react-native";
-import AppHeader from "../components/AppHeader";
-import theme from "../theme";
+// frontend/src/screens/AttemptTestScreen.js
+import React, { useEffect, useState } from "react";
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, ActivityIndicator, StyleSheet } from "react-native";
 import { api } from "../utils/api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function AttemptTestScreen({ route, navigation }) {
   const { testId } = route.params;
   const [test, setTest] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [answers, setAnswers] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [answers, setAnswers] = useState({}); // map questionId -> response
 
-  useEffect(() => { (async ()=>{ try{ const token = await AsyncStorage.getItem("token"); const res = await api.get(`/test/${testId}`, { headers: { Authorization: `Bearer ${token}` }}); setTest(res.data.test || res.data); }catch(e){console.log(e); Alert.alert("Error","Failed to load"); navigation.goBack(); } finally{setLoading(false);} })(); }, []);
-
-  const select = (qIndex, optIndex) => setAnswers(prev=>({...prev, [qIndex]: optIndex}));
-
-  const submit = async ()=> {
+  const fetch = async () => {
+    setLoading(true);
     try {
       const token = await AsyncStorage.getItem("token");
-      const answersArr = [];
-      Object.keys(answers).forEach(k => answersArr[Number(k)] = answers[k]);
-      const res = await api.post(`/attempts/submit/${testId}`, { answers: answersArr }, { headers: { Authorization: `Bearer ${token}` }});
-      navigation.reset({ index: 0, routes: [{ name: "Result", params: { score: res.data.score, total: res.data.total || (test?test.questions.length:0) } }]});
-    } catch (err) { console.log(err); Alert.alert("Error","Submit failed"); }
+      const res = await api.get(`/test/${testId}`, { headers: { Authorization: `Bearer ${token}` }});
+      setTest(res.data.test);
+    } catch (err) { console.log(err); Alert.alert("Error","Cannot load test"); }
+    finally { setLoading(false); }
   };
 
-  if (loading) return <View style={{flex:1,justifyContent:"center"}}><ActivityIndicator /></View>;
-  if (!test) return <View style={{flex:1,justifyContent:"center",padding:20}}><Text>No test</Text></View>;
+  useEffect(()=> { fetch(); }, []);
+
+  const setAnswer = (qid, value) => { setAnswers(prev => ({...prev, [qid]: value})); };
+
+  const submit = async () => {
+    // build answers array
+    const payload = { answers: (test.questions || []).map(q => ({ questionId: q._id, type: q.type, response: answers[q._id] })) };
+    try {
+      const token = await AsyncStorage.getItem("token");
+      const res = await api.post(`/attempt/submit/${testId}`, payload, { headers: { Authorization: `Bearer ${token}` }});
+      if (res.data?.success) {
+        Alert.alert("Submitted", `Score: ${res.data.score}/${res.data.totalMarks}`);
+        navigation.replace("AttemptResult", { attemptId: res.data.attempt._id });
+      } else {
+        Alert.alert("Error", res.data?.message || "Failed to submit");
+      }
+    } catch (err) {
+      console.log("Submit err", err?.response?.data || err.message || err);
+      Alert.alert("Error","Server error");
+    }
+  };
+
+  if (loading || !test) return <View style={{flex:1,justifyContent:"center",alignItems:"center"}}><ActivityIndicator /></View>;
 
   return (
-    <View style={{ flex:1, backgroundColor: theme.COLORS.bg }}>
-      <AppHeader title={test.title || "Test"} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
-        {test.questions.map((q, idx) => (
-          <View key={idx} style={{ backgroundColor: "#fff", padding: 14, borderRadius: 12, marginBottom: 12 }}>
-            <Text style={{ fontWeight: "700", marginBottom: 8 }}>{idx+1}. {q.question}</Text>
-            {q.options.map((o, i) => (
-              <TouchableOpacity key={i} style={[styles.opt, answers[idx] === i && { backgroundColor: theme.COLORS.soft }]} onPress={() => select(idx, i)}>
-                <Text>{o}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ))}
+    <ScrollView style={{flex:1, padding:16}}>
+      <Text style={{fontSize:22,fontWeight:"800"}}>{test.title}</Text>
+      <Text style={{color:"#666", marginBottom:12}}>{test.description}</Text>
 
-        <TouchableOpacity style={{ backgroundColor: theme.COLORS.primary, padding: 14, borderRadius: 12 }} onPress={submit}><Text style={{ color: "#fff", textAlign: "center", fontWeight: "700" }}>Submit Test</Text></TouchableOpacity>
-      </ScrollView>
-    </View>
+      {(test.questions||[]).map((q, idx) => (
+        <View key={q._id} style={{marginBottom:16, padding:12, backgroundColor:"#fff", borderRadius:10}}>
+          <Text style={{fontWeight:"700"}}>Q{idx+1}. {q.text}</Text>
+
+          {q.type === "mcq" && (q.options||[]).map((opt, i) => (
+            <TouchableOpacity key={i} style={{marginTop:8, padding:8, borderRadius:8, borderWidth:1, borderColor: (answers[q._id] === i ? "#6a4dff":"#eee"), backgroundColor: answers[q._id] === i ? "#eef" : "#fff"}} onPress={() => setAnswer(q._id, i)}>
+              <Text>{opt.text}</Text>
+            </TouchableOpacity>
+          ))}
+
+          {q.type === "truefalse" && ["True","False"].map((v,i) => (
+            <TouchableOpacity key={i} onPress={() => setAnswer(q._id, i===0)} style={{marginTop:8, padding:8, borderRadius:8, borderWidth:1, borderColor:(answers[q._id] === (i===0) ? "#6a4dff":"#eee")}}>
+              <Text>{v}</Text>
+            </TouchableOpacity>
+          ))}
+
+          {q.type === "fill" && <TextInput placeholder="Type answer" value={answers[q._id] || ""} onChangeText={(t)=> setAnswer(q._id, t)} style={{marginTop:8, borderWidth:1, borderColor:"#eee", padding:8, borderRadius:8}} />}
+
+          {q.type === "subjective" && <TextInput placeholder="Write answer" value={answers[q._id] || ""} onChangeText={(t)=> setAnswer(q._id, t)} multiline numberOfLines={4} style={{marginTop:8, borderWidth:1, borderColor:"#eee", padding:8, borderRadius:8, minHeight:100}} />}
+        </View>
+      ))}
+
+      <TouchableOpacity onPress={submit} style={{backgroundColor:"#6a4dff", padding:14, borderRadius:10, marginTop:8}}>
+        <Text style={{textAlign:"center", color:"#fff", fontWeight:"700"}}>Submit</Text>
+      </TouchableOpacity>
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({ opt: { padding: 10, borderRadius: 10, backgroundColor: "#f6f6f6", marginBottom: 8 } });

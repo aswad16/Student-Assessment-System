@@ -26,11 +26,12 @@ export default function OtpVerify({ route, navigation }) {
     try {
       setLoading(true);
 
-      const res = await api.post("/otp/verify", {
-        email,
-        otp: final,
-        flow
-      });
+     const res = await api.post("/otp/verify", {
+  email: email.toLowerCase().trim(),
+  otp: final,
+  flow
+});
+
 
       if (!res.data?.success)
         return Alert.alert("Error", "Invalid OTP");
@@ -44,8 +45,11 @@ export default function OtpVerify({ route, navigation }) {
 
       // signup → create account
       const s = await api.post("/auth/signup", {
-        name, email, password, role
-      });
+  name,
+  email: email.toLowerCase().trim(),
+  password,
+  role
+});
 
       if (!s.data?.success)
         return Alert.alert("Error", "Signup failed");

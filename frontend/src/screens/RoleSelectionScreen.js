@@ -1,101 +1,64 @@
-// src/screens/RoleSelectionScreen.js
+// frontend/src/screens/RoleSelectionScreen.js
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import * as Animatable from "react-native-animatable";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function RoleSelectionScreen({ navigation }) {
-  
-  const RoleButton = ({ label, icon, role }) => (
-    <Animatable.View animation="fadeInUp" duration={700} style={styles.roleWrapper}>
+  const RoleButton = ({ label, icon, role, allowSignup = true }) => (
+    <Animatable.View animation="fadeInUp" duration={600} style={styles.roleWrapper}>
       <TouchableOpacity
         style={styles.roleBtn}
-        onPress={() =>
-          navigation.navigate("Login", {
-            selectedRole: role, // pass role
-          })
-        }
+        onPress={() => {
+          // For login: always pass role to Login so Login knows which role is intended
+          navigation.navigate("Login", { selectedRole: role });
+        }}
       >
-        <Ionicons name={icon} size={34} color="#1d3557" />
-        <Text style={styles.roleText}>{label}</Text>
+        <Ionicons name={icon} size={30} color="#1d3557" />
+        <View style={{ marginLeft: 12 }}>
+          <Text style={styles.roleText}>{label}</Text>
+          <Text style={styles.roleSub}>{allowSignup ? "Signup & Login" : "Login only"}</Text>
+        </View>
       </TouchableOpacity>
     </Animatable.View>
   );
 
   return (
     <View style={styles.container}>
-      
       <Animatable.Text animation="fadeInDown" style={styles.heading}>
-        Select Your Role
+        Choose Role
       </Animatable.Text>
-
-      <Animatable.Text animation="fadeInDown" delay={150} style={styles.subText}>
-        Continue as Admin, Teacher, or Student
-      </Animatable.Text>
+      <Text style={styles.sub}>Select which role you want to sign in as</Text>
 
       <View style={styles.card}>
-        <RoleButton label="Admin" icon="shield-checkmark-outline" role="admin" />
-        <RoleButton label="Teacher" icon="school-outline" role="teacher" />
-        <RoleButton label="Student" icon="person-outline" role="student" />
+        <RoleButton label="Student" icon="person-outline" role="student" allowSignup={true} />
+        <RoleButton label="Teacher" icon="school-outline" role="teacher" allowSignup={true} />
+        <RoleButton label="Admin" icon="shield-checkmark-outline" role="admin" allowSignup={false} />
       </View>
 
+      <View style={{ marginTop: 18, alignItems: "center" }}>
+        <TouchableOpacity onPress={() => navigation.navigate("Landing")}>
+          <Text style={{ color: "#6A4DFF", fontWeight: "700" }}>Back to landing</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f0f4f8",
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  heading: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: "#1d3557",
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  subText: {
-    fontSize: 16,
-    color: "#457b9d",
-    textAlign: "center",
-    marginBottom: 30,
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    paddingVertical: 25,
-    paddingHorizontal: 20,
-    borderRadius: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 6,
-    elevation: 5,
-    marginHorizontal: 10,
-  },
-  roleWrapper: {
-    marginVertical: 12,
-  },
+  container: { flex: 1, backgroundColor: "#F6F8FF", padding: 20, justifyContent: "center" },
+  heading: { fontSize: 28, fontWeight: "900", color: "#1d3557", textAlign: "center" },
+  sub: { textAlign: "center", color: "#5a6b84", marginBottom: 16 },
+  card: { backgroundColor: "#fff", padding: 18, borderRadius: 12, elevation: 6 },
+  roleWrapper: { marginVertical: 8 },
   roleBtn: {
-    backgroundColor: "#e9f1ff",
-    borderRadius: 12,
-    paddingVertical: 18,
-    paddingHorizontal: 18,
-    alignItems: "center",
     flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: "#F3F6FF",
   },
-  roleText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#1d3557",
-    marginLeft: 16,
-  },
+  roleText: { fontSize: 18, fontWeight: "800", color: "#1d3557" },
+  roleSub: { fontSize: 12, color: "#6a7f99" },
 });

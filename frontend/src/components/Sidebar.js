@@ -1,51 +1,93 @@
 // src/components/Sidebar.js
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import theme from "../theme";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const items = [
-  { key: "home", label: "Home", icon: "home-outline" },
-  { key: "trainings", label: "Trainings", icon: "book-outline" },
-  { key: "placements", label: "Placements", icon: "briefcase-outline" },
-  { key: "events", label: "Events", icon: "calendar-outline" },
-  { key: "network", label: "My Network", icon: "people-outline" },
-  { key: "messages", label: "Messages", icon: "chatbubble-outline" },
-  { key: "assessments", label: "Assessments", icon: "document-text-outline" },
-  { key: "profile", label: "Profile", icon: "person-circle-outline" },
-];
+export default function Sidebar({ navigation, close }) {
+  const logout = async () => {
+    await AsyncStorage.clear();
+    navigation.replace("Landing");
+  };
 
-export default function Sidebar({ onNavigate }) {
+  const menu = [
+    { label: "Dashboard", icon: "grid-outline", route: "Dashboard" },
+    { label: "Profile", icon: "person-circle-outline", route: "ProfileScreen" },
+    { label: "Attempt History", icon: "time-outline", route: "AttemptHistoryScreen" },
+    { label: "Tests", icon: "clipboard-outline", route: "TestList" }
+  ];
+
   return (
-    <View style={styles.container}>
-      <ScrollView>
-        {items.map((it) => (
-          <TouchableOpacity key={it.key} style={styles.row} onPress={() => onNavigate(it.key)}>
-            <Ionicons name={it.icon} size={20} color={theme.COLORS.muted} />
-            <Text style={styles.label}>{it.label}</Text>
-            <View style={styles.countCircle}><Text style={styles.countText}></Text></View>
+    <View style={styles.drawer}>
+      <Text style={styles.title}>Student Assess</Text>
+
+      <ScrollView style={{ marginTop: 20 }}>
+        {menu.map((m, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.item}
+            onPress={() => {
+              navigation.navigate(m.route);
+              close();
+            }}
+          >
+            <Ionicons name={m.icon} size={24} color="#6A4DFF" />
+            <Text style={styles.label}>{m.label}</Text>
           </TouchableOpacity>
         ))}
+
+        <TouchableOpacity style={styles.logout} onPress={logout}>
+          <Ionicons name="log-out-outline" size={24} color="#FF5252" />
+          <Text style={styles.logoutText}>Logout</Text>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: 220,
+  drawer: {
+    width: 260,
     backgroundColor: "#fff",
-    borderRightWidth: 1,
-    borderRightColor: theme.COLORS.subtleBorder,
-    paddingVertical: 12,
+    height: "100%",
+    padding: 20,
+    elevation: 8
   },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+  title: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#1d3557"
+  },
+  item: {
     flexDirection: "row",
     alignItems: "center",
+    paddingVertical: 14,
+    borderRadius: 10
   },
-  label: { marginLeft: 12, color: theme.COLORS.muted, fontSize: 15 },
-  countCircle: { marginLeft: "auto" },
-  countText: { fontSize: 12, color: theme.COLORS.muted },
+  label: {
+    marginLeft: 14,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1d3557"
+  },
+  logout: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 18,
+    marginTop: 20,
+    borderTopWidth: 1,
+    borderColor: "#eee"
+  },
+  logoutText: {
+    marginLeft: 14,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FF5252"
+  }
 });

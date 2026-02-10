@@ -1,39 +1,27 @@
 // backend/server.js
 const express = require("express");
-const app = express();
+const cors = require("cors");
 const mongoose = require("mongoose");
 require("dotenv").config();
-const cors = require("cors");
 
-// ---------- CORS FIX (IMPORTANT) ----------
-app.use(
-  cors({
-    origin: "*",      // allow all origins
-    methods: "GET,POST,PUT,DELETE",
-    allowedHeaders: "Content-Type, Authorization",
-  })
-);
+const app = express();
 
-// ---------- Body Parser ----------
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// ---------- DB CONNECT ----------
-mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => console.log("MongoDB Connected ✔️"))
-  .catch((e) =>
-    console.error("Mongo connect error:", e.message)
-  );
+app.use(cors({
+  origin: "*",
+  methods: ["GET","POST","PUT","DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
-// ---------- Routes ----------
-app.use("/api/otp", require("./routes/otpRoutes"));
+mongoose.connect(process.env.MONGO_URI)
+  .then(()=> console.log("MongoDB Connected ✔️"))
+  .catch(e => console.log("Mongo ERR:", e.message));
 app.use("/api/auth", require("./routes/authRoutes"));
-app.use("/api/tests", require("./routes/testRoutes"));   // optional
-app.use("/api/exams", require("./routes/examRoutes"));   // optional
+app.use("/api/test", require("./routes/testRoutes"));
+app.use("/api/attempt", require("./routes/attemptRoutes"));
+app.use("/api/otp", require("./routes/otpRoutes")); // ✅ ADD THIS
 
-// ---------- Server ----------
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log("Server running on port", PORT));
